@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Аналіз Чутливості CS2 (cm/360°)</title>
+    <!-- Chart.js and Annotation plugin CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.0.1/dist/chartjs-plugin-annotation.min.min.js"></script>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --card-border: #334155;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --accent-cyan: #38bdf8;
+            --accent-orange: #f97316;
+            --accent-green: #22c55e;
+            --accent-purple: #a855f7;
+            --accent-yellow: #eab308;
+            --font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            font-family: var(--font-family);
+            line-height: 1.5;
+            padding: 24px 16px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 28px;
+        }
+
+        h1 {
+            font-size: 2rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #38bdf8 0%, #818cf8 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 8px;
+        }
+
+        p.subtitle {
+            color: var(--text-secondary);
+            font-size: 1rem;
+        }
+
+        .controls-card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
+        }
+
+        .slider-container {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .slider-labels {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .slider-title {
+            font-weight: 600;
+            font-size: 1.1rem;
+            color: var(--text-primary);
+        }
+
+        .input-group {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .input-box {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: #0f172a;
+            border: 1px solid var(--card-border);
+            padding: 6px 12px;
+            border-radius: 8px;
+        }
+
+        .input-box label {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            font-weight: 600;
+        }
+
+        .input-box input {
+            background: transparent;
+            border: none;
+            color: var(--accent-cyan);
+            font-size: 1.1rem;
+            font-weight: 700;
+            width: 70px;
+            text-align: right;
+            outline: none;
+        }
+
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 10px;
+            border-radius: 5px;
+            background: #334155;
+            outline: none;
+        }
+
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: var(--accent-cyan);
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(56, 189, 248, 0.5);
+            transition: transform 0.1s;
+        }
+
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+
+        .range-ticks {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            margin-top: -8px;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 24px;
+            margin-bottom: 24px;
+        }
+
+        @media (min-width: 900px) {
+            .grid-2 {
+                grid-template-columns: 3fr 2fr;
+            }
+        }
+
+        .chart-card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.2);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chart-card h2 {
+            font-size: 1.2rem;
+            font-weight: 700;
+            margin-bottom: 4px;
+            color: var(--text-primary);
+        }
+
+        .chart-card p.chart-desc {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-bottom: 16px;
+        }
+
+        .chart-container {
+            position: relative;
+            flex-grow: 1;
+            min-height: 320px;
+            width: 100%;
+        }
+
+        .analytics-card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 24px;
+        }
+
+        .analytics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 16px;
+            margin-top: 12px;
+        }
+
+        .stat-box {
+            background: #0f172a;
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            padding: 16px;
+        }
+
+        .stat-box .title {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-bottom: 4px;
+        }
+
+        .stat-box .value {
+            font-size: 1.3rem;
+            font-weight: 800;
+            color: var(--accent-cyan);
+        }
+
+        .stat-box .subtext {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            margin-top: 4px;
+        }
+
+        .sector-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            margin-top: 4px;
+        }
+
+        .pro-list {
+            margin-top: 12px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .pro-chip {
+            background: #334155;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            color: var(--text-primary);
+        }
+
+        .pro-chip span {
+            color: var(--accent-cyan);
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Аналіз Чутливості CS2 (см/360°)</h1>
+        <p class="subtitle">Інтерактивний розподіл чутливості 885 про-гравців. Без безглуздих eDPI — тільки реальні сантиметри.</p>
+    </header>
+
+    <!-- Master Slider Controls -->
+    <div class="controls-card">
+        <div class="slider-container">
+            <div class="slider-labels">
+                <div class="slider-title">Твоя чутливість миші:</div>
+                <div class="input-group">
+                    <div class="input-box">
+                        <label for="cmInput">см/360°:</label>
+                        <input type="number" id="cmInput" step="0.1" min="15" max="100" value="30.5">
+                    </div>
+                    <div class="input-box">
+                        <label for="edpiInput">eDPI:</label>
+                        <input type="number" id="edpiInput" step="1" min="400" max="2800" value="1364">
+                    </div>
+                </div>
+            </div>
+            <input type="range" id="cmSlider" min="15" max="100" step="0.1" value="30.5">
+            <div class="range-ticks">
+                <span>15 см (Надшвидка)</span>
+                <span>38 см (Поріг вис. швидкості)</span>
+                <span>47.2 см (Медіана)</span>
+                <span>57.7 см (Поріг вис. контролю)</span>
+                <span>100 см (Надповільна)</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Analytics Dashboard -->
+    <div class="analytics-card">
+        <h2 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 8px;">Ваш вердикт та позиція у вибірці</h2>
+        <div class="analytics-grid">
+            <div class="stat-box">
+                <div class="title">Категорія чутливості</div>
+                <div id="sectorBadgeContainer"></div>
+                <div class="subtext" id="sectorDesc"></div>
+            </div>
+            <div class="stat-box">
+                <div class="title">Відносно про-гравців</div>
+                <div class="value" id="percentileVal">0%</div>
+                <div class="subtext" id="percentileText">грають повільніше за вас</div>
+            </div>
+            <div class="stat-box">
+                <div class="title">Найближчі за сенсою профі</div>
+                <div class="pro-list" id="closestPros"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Layout -->
+    <div class="grid-2">
+        <!-- Bell / Distribution Chart -->
+        <div class="chart-card">
+            <h2>Графік Розподілу (Bell Curve)</h2>
+            <p class="chart-desc">Щільність чутливостей про-гравців із позначенням ключових рубежів та вашого маркера.</p>
+            <div class="chart-container">
+                <canvas id="bellChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Donut Chart -->
+        <div class="chart-card">
+            <h2>Розподіл за Кластерами (Donut)</h2>
+            <p class="chart-desc">5 природних категорій чутливості. Ваша зона виділяється динамічно.</p>
+            <div class="chart-container">
+                <canvas id="donutChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Data parsed from dataset
+        const totalPlayers = 885;
+        const q1Val = 42.41; // 42.41
+        const medianVal = 51.95; // 51.95
+        const q3Val = 58.71; // 58.71
+
+        // Sector counts based on dataset
+        const sectorCounts = [27, 192, 339, 200, 127];
+        const sectorLabels = [
+            '< 30 см (Зап\'ястна / Wrist-aim)',
+            '30 – 42 см (Швидкий Про-стандарт)',
+            '42 – 52 см (Про-Медіана / Баланс)',
+            '52 – 65 см (Контроль / Arm-aim)',
+            '> 65 см (Ультра-низька)'
+        ];
+
+        const sectorColors = [
+            '#ef4444', // Red
+            '#f97316', // Orange
+            '#38bdf8', // Cyan
+            '#22c55e', // Green
+            '#a855f7'  // Purple
+        ];
+
+        // All player data for exact calculations
+        const playersData = [{"name": "0SAMAS", "edpi": 3200.0, "cm360": 12.99}, {"name": "1mpala", "edpi": 2512.0, "cm360": 16.55}, {"name": "skywhywalker", "edpi": 2000.0, "cm360": 20.78}, {"name": "Calyx", "edpi": 2000.0, "cm360": 20.78}, {"name": "JOTA", "edpi": 2000.0, "cm360": 20.78}, {"name": "hyper", "edpi": 1952.0, "cm360": 21.29}, {"name": "rallen", "edpi": 1920.0, "cm360": 21.65}, {"name": "3gl", "edpi": 1840.0, "cm360": 22.59}, {"name": "woxic", "edpi": 1600.0, "cm360": 25.98}, {"name": "piriajr", "edpi": 1600.0, "cm360": 25.98}, {"name": "maden", "edpi": 1600.0, "cm360": 25.98}, {"name": "Trash", "edpi": 1600.0, "cm360": 25.98}, {"name": "SLIGHT", "edpi": 1600.0, "cm360": 25.98}, {"name": "SPELLAN", "edpi": 1600.0, "cm360": 25.98}, {"name": "Xant3r", "edpi": 1600.0, "cm360": 25.98}, {"name": "AccuracyTG", "edpi": 1600.0, "cm360": 25.98}, {"name": "chelo", "edpi": 1600.0, "cm360": 25.98}, {"name": "syrsoN", "edpi": 1472.0, "cm360": 28.24}, {"name": "El1an", "edpi": 1440.0, "cm360": 28.86}, {"name": "lattykk", "edpi": 1440.0, "cm360": 28.86}, {"name": "Wicadia", "edpi": 1440.0, "cm360": 28.86}, {"name": "boltz", "edpi": 1400.0, "cm360": 29.69}, {"name": "nicx", "edpi": 1400.0, "cm360": 29.69}, {"name": "SALO_MUX", "edpi": 1400.0, "cm360": 29.69}, {"name": "reck", "edpi": 1400.0, "cm360": 29.69}, {"name": "f0rest", "edpi": 1400.0, "cm360": 29.69}, {"name": "oskar", "edpi": 1400.0, "cm360": 29.69}, {"name": "naitte", "edpi": 1360.0, "cm360": 30.56}, {"name": "Lobanjica", "edpi": 1360.0, "cm360": 30.56}, {"name": "bl1x1", "edpi": 1360.0, "cm360": 30.56}, {"name": "rox", "edpi": 1360.0, "cm360": 30.56}, {"name": "jottAAA", "edpi": 1360.0, "cm360": 30.56}, {"name": "Peeping", "edpi": 1320.0, "cm360": 31.49}, {"name": "Rutk0", "edpi": 1320.0, "cm360": 31.49}, {"name": "sinnopsyy", "edpi": 1300.0, "cm360": 31.97}, {"name": "zevy", "edpi": 1280.0, "cm360": 32.47}, {"name": "gokushima", "edpi": 1280.0, "cm360": 32.47}, {"name": "sLowi", "edpi": 1280.0, "cm360": 32.47}, {"name": "szejn", "edpi": 1250.0, "cm360": 33.25}, {"name": "AmaNEk", "edpi": 1240.0, "cm360": 33.52}, {"name": "HeavyGod", "edpi": 1240.0, "cm360": 33.52}, {"name": "junior", "edpi": 1240.0, "cm360": 33.52}, {"name": "saadzin", "edpi": 1236.0, "cm360": 33.63}, {"name": "HENU", "edpi": 1236.0, "cm360": 33.63}, {"name": "pesadelo", "edpi": 1236.0, "cm360": 33.63}, {"name": "FenomeN", "edpi": 1236.0, "cm360": 33.63}, {"name": "brzer", "edpi": 1236.0, "cm360": 33.63}, {"name": "easy", "edpi": 1236.0, "cm360": 33.63}, {"name": "s1mple", "edpi": 1236.0, "cm360": 33.63}, {"name": "kl1m", "edpi": 1236.0, "cm360": 33.63}, {"name": "DD", "edpi": 1236.0, "cm360": 33.63}, {"name": "kwezz", "edpi": 1236.0, "cm360": 33.63}, {"name": "dav1deuS", "edpi": 1224.0, "cm360": 33.96}, {"name": "Sukker", "edpi": 1220.0, "cm360": 34.07}, {"name": "KAISER", "edpi": 1216.0, "cm360": 34.18}, {"name": "b1st", "edpi": 1200.0, "cm360": 34.64}, {"name": "Chay", "edpi": 1200.0, "cm360": 34.64}, {"name": "fl0m", "edpi": 1200.0, "cm360": 34.64}, {"name": "kory", "edpi": 1200.0, "cm360": 34.64}, {"name": "tom1jed", "edpi": 1200.0, "cm360": 34.64}, {"name": "bevve", "edpi": 1200.0, "cm360": 34.64}, {"name": "snav", "edpi": 1200.0, "cm360": 34.64}, {"name": "Ax1Le", "edpi": 1200.0, "cm360": 34.64}, {"name": "Jyo", "edpi": 1200.0, "cm360": 34.64}, {"name": "jedqr", "edpi": 1200.0, "cm360": 34.64}, {"name": "anarkez", "edpi": 1200.0, "cm360": 34.64}, {"name": "Vacancy", "edpi": 1200.0, "cm360": 34.64}, {"name": "flameZ", "edpi": 1200.0, "cm360": 34.64}, {"name": "Senzu", "edpi": 1200.0, "cm360": 34.64}, {"name": "Zero", "edpi": 1200.0, "cm360": 34.64}, {"name": "Kvem", "edpi": 1200.0, "cm360": 34.64}, {"name": "Brehze", "edpi": 1200.0, "cm360": 34.64}, {"name": "SENER1", "edpi": 1200.0, "cm360": 34.64}, {"name": "leman", "edpi": 1200.0, "cm360": 34.64}, {"name": "Artfr0st", "edpi": 1192.0, "cm360": 34.87}, {"name": "zock9", "edpi": 1192.0, "cm360": 34.87}, {"name": "fejtZ", "edpi": 1184.0, "cm360": 35.1}, {"name": "gafolo", "edpi": 1170.0, "cm360": 35.52}, {"name": "MAJ3R", "edpi": 1160.0, "cm360": 35.83}, {"name": "kscerato", "edpi": 1160.0, "cm360": 35.83}, {"name": "arT", "edpi": 1160.0, "cm360": 35.83}, {"name": "almazer", "edpi": 1160.0, "cm360": 35.83}, {"name": "GeT_RiGhT", "edpi": 1160.0, "cm360": 35.83}, {"name": "tO0RO", "edpi": 1150.0, "cm360": 36.14}, {"name": "sstiNiX", "edpi": 1148.0, "cm360": 36.21}, {"name": "n1Xen", "edpi": 1140.0, "cm360": 36.46}, {"name": "Zana", "edpi": 1136.0, "cm360": 36.59}, {"name": "bondik", "edpi": 1125.0, "cm360": 36.95}, {"name": "Xicoz", "edpi": 1120.0, "cm360": 37.11}, {"name": "cobra", "edpi": 1120.0, "cm360": 37.11}, {"name": "kyxsan", "edpi": 1120.0, "cm360": 37.11}, {"name": "Soulfly", "edpi": 1120.0, "cm360": 37.11}, {"name": "robo", "edpi": 1120.0, "cm360": 37.11}, {"name": "lauNX", "edpi": 1120.0, "cm360": 37.11}, {"name": "PlesseN", "edpi": 1120.0, "cm360": 37.11}, {"name": "tried", "edpi": 1120.0, "cm360": 37.11}, {"name": "es3tag", "edpi": 1120.0, "cm360": 37.11}, {"name": "JT", "edpi": 1120.0, "cm360": 37.11}, {"name": "Melavi", "edpi": 1120.0, "cm360": 37.11}, {"name": "ROGA", "edpi": 1112.0, "cm360": 37.38}, {"name": "r1nkle", "edpi": 1108.0, "cm360": 37.51}, {"name": "NucleonZ", "edpi": 1100.0, "cm360": 37.79}, {"name": "MUTiRiS", "edpi": 1100.0, "cm360": 37.79}, {"name": "degster", "edpi": 1100.0, "cm360": 37.79}, {"name": "Graviti", "edpi": 1088.0, "cm360": 38.2}, {"name": "Anlelele", "edpi": 1080.0, "cm360": 38.48}, {"name": "iDISBALANCE", "edpi": 1080.0, "cm360": 38.48}, {"name": "DARE", "edpi": 1080.0, "cm360": 38.48}, {"name": "vilga", "edpi": 1080.0, "cm360": 38.48}, {"name": "nopzy", "edpi": 1080.0, "cm360": 38.48}, {"name": "jmqa", "edpi": 1080.0, "cm360": 38.48}, {"name": "amster", "edpi": 1080.0, "cm360": 38.48}, {"name": "bodyy", "edpi": 1080.0, "cm360": 38.48}, {"name": "HEN1", "edpi": 1080.0, "cm360": 38.48}, {"name": "kNgV-", "edpi": 1080.0, "cm360": 38.48}, {"name": "deko", "edpi": 1080.0, "cm360": 38.48}, {"name": "nawwk", "edpi": 1080.0, "cm360": 38.48}, {"name": "Maka", "edpi": 1058.4, "cm360": 39.27}, {"name": "smekk", "edpi": 1056.0, "cm360": 39.36}, {"name": "TiGeR", "edpi": 1050.0, "cm360": 39.58}, {"name": "Aunkere", "edpi": 1050.0, "cm360": 39.58}, {"name": "qw1nk1", "edpi": 1043.0, "cm360": 39.85}, {"name": "EliGE", "edpi": 1040.0, "cm360": 39.97}, {"name": "dexter", "edpi": 1040.0, "cm360": 39.97}, {"name": "Lucky", "edpi": 1040.0, "cm360": 39.97}, {"name": "makazze", "edpi": 1040.0, "cm360": 39.97}, {"name": "npl", "edpi": 1040.0, "cm360": 39.97}, {"name": "L1haNg", "edpi": 1040.0, "cm360": 39.97}, {"name": "br0", "edpi": 1040.0, "cm360": 39.97}, {"name": "steel", "edpi": 1040.0, "cm360": 39.97}, {"name": "h0kz", "edpi": 1040.0, "cm360": 39.97}, {"name": "Mokuj1n", "edpi": 1040.0, "cm360": 39.97}, {"name": "sk0R", "edpi": 1040.0, "cm360": 39.97}, {"name": "f4stzin", "edpi": 1040.0, "cm360": 39.97}, {"name": "Alisson", "edpi": 1040.0, "cm360": 39.97}, {"name": "gejmzilla", "edpi": 1040.0, "cm360": 39.97}, {"name": "DEPRESHN", "edpi": 1040.0, "cm360": 39.97}, {"name": "Jerry", "edpi": 1040.0, "cm360": 39.97}, {"name": "Furlan", "edpi": 1040.0, "cm360": 39.97}, {"name": "AMSALEM", "edpi": 1040.0, "cm360": 39.97}, {"name": "FlipiN", "edpi": 1040.0, "cm360": 39.97}, {"name": "yungher", "edpi": 1040.0, "cm360": 39.97}, {"name": "Izaa", "edpi": 1040.0, "cm360": 39.97}, {"name": "NEKIZ", "edpi": 1040.0, "cm360": 39.97}, {"name": "detr0ittJ", "edpi": 1024.0, "cm360": 40.59}, {"name": "kyousuke", "edpi": 1024.0, "cm360": 40.59}, {"name": "zweih", "edpi": 1024.0, "cm360": 40.59}, {"name": "tOPZ", "edpi": 1024.0, "cm360": 40.59}, {"name": "w0nderful", "edpi": 1016.0, "cm360": 40.91}, {"name": "Moseyuh", "edpi": 1016.0, "cm360": 40.91}, {"name": "Lake", "edpi": 1016.0, "cm360": 40.91}, {"name": "leen", "edpi": 1016.0, "cm360": 40.91}, {"name": "ninjaZ", "edpi": 1000.0, "cm360": 41.56}, {"name": "BiBiAhn", "edpi": 1000.0, "cm360": 41.56}, {"name": "gr1ks", "edpi": 1000.0, "cm360": 41.56}, {"name": "aiM", "edpi": 1000.0, "cm360": 41.56}, {"name": "donk", "edpi": 1000.0, "cm360": 41.56}, {"name": "huNter", "edpi": 1000.0, "cm360": 41.56}, {"name": "olofmeister", "edpi": 1000.0, "cm360": 41.56}, {"name": "jcobbb", "edpi": 1000.0, "cm360": 41.56}, {"name": "phzy", "edpi": 1000.0, "cm360": 41.56}, {"name": "yuurih", "edpi": 1000.0, "cm360": 41.56}, {"name": "insani", "edpi": 1000.0, "cm360": 41.56}, {"name": "s1zzi", "edpi": 1000.0, "cm360": 41.56}, {"name": "Westmelon", "edpi": 1000.0, "cm360": 41.56}, {"name": "JDC", "edpi": 1000.0, "cm360": 41.56}, {"name": "Jeorge", "edpi": 1000.0, "cm360": 41.56}, {"name": "WOOD7", "edpi": 1000.0, "cm360": 41.56}, {"name": "n0rb3r7", "edpi": 1000.0, "cm360": 41.56}, {"name": "story", "edpi": 1000.0, "cm360": 41.56}, {"name": "Buzz", "edpi": 1000.0, "cm360": 41.56}, {"name": "nicoodoz", "edpi": 1000.0, "cm360": 41.56}, {"name": "HObbit", "edpi": 1000.0, "cm360": 41.56}, {"name": "EMSTAR", "edpi": 1000.0, "cm360": 41.56}, {"name": "regali", "edpi": 1000.0, "cm360": 41.56}, {"name": "Cabbi", "edpi": 1000.0, "cm360": 41.56}, {"name": "Matheos", "edpi": 1000.0, "cm360": 41.56}, {"name": "laser", "edpi": 1000.0, "cm360": 41.56}, {"name": "snapy", "edpi": 1000.0, "cm360": 41.56}, {"name": "TMKj", "edpi": 1000.0, "cm360": 41.56}, {"name": "Qikert", "edpi": 1000.0, "cm360": 41.56}, {"name": "syncD", "edpi": 1000.0, "cm360": 41.56}, {"name": "Rainwaker", "edpi": 1000.0, "cm360": 41.56}, {"name": "Bymas", "edpi": 1000.0, "cm360": 41.56}, {"name": "Skejs", "edpi": 1000.0, "cm360": 41.56}, {"name": "keis", "edpi": 1000.0, "cm360": 41.56}, {"name": "OWNER", "edpi": 1000.0, "cm360": 41.56}, {"name": "swiz", "edpi": 1000.0, "cm360": 41.56}, {"name": "mhN1", "edpi": 1000.0, "cm360": 41.56}, {"name": "zmb", "edpi": 1000.0, "cm360": 41.56}, {"name": "Zesta", "edpi": 1000.0, "cm360": 41.56}, {"name": "Kyojin", "edpi": 1000.0, "cm360": 41.56}, {"name": "tele", "edpi": 1000.0, "cm360": 41.56}, {"name": "superflik", "edpi": 1000.0, "cm360": 41.56}, {"name": "nexa", "edpi": 1000.0, "cm360": 41.56}, {"name": "kinqie", "edpi": 1000.0, "cm360": 41.56}, {"name": "lollipop21k", "edpi": 1000.0, "cm360": 41.56}, {"name": "aristo", "edpi": 1000.0, "cm360": 41.56}, {"name": "HuNt3rz", "edpi": 1000.0, "cm360": 41.56}, {"name": "R0Kk", "edpi": 1000.0, "cm360": 41.56}, {"name": "stavn", "edpi": 1000.0, "cm360": 41.56}, {"name": "Sonic", "edpi": 1000.0, "cm360": 41.56}, {"name": "jackasmo", "edpi": 1000.0, "cm360": 41.56}, {"name": "SBT", "edpi": 1000.0, "cm360": 41.56}, {"name": "kauez", "edpi": 1000.0, "cm360": 41.56}, {"name": "miksozzz", "edpi": 1000.0, "cm360": 41.56}, {"name": "stanislaw", "edpi": 1000.0, "cm360": 41.56}, {"name": "forsyy", "edpi": 1000.0, "cm360": 41.56}, {"name": "mzinho", "edpi": 1000.0, "cm360": 41.56}, {"name": "brutmonster", "edpi": 1000.0, "cm360": 41.56}, {"name": "CRUC1AL", "edpi": 1000.0, "cm360": 41.56}, {"name": "DGL", "edpi": 1000.0, "cm360": 41.56}, {"name": "fr3nd", "edpi": 1000.0, "cm360": 41.56}, {"name": "shushan", "edpi": 1000.0, "cm360": 41.56}, {"name": "FURIOUSSS", "edpi": 1000.0, "cm360": 41.56}, {"name": "VENO", "edpi": 999.84, "cm360": 41.57}, {"name": "Vexite", "edpi": 992.0, "cm360": 41.9}, {"name": "v1w", "edpi": 992.0, "cm360": 41.9}, {"name": "Spinx", "edpi": 990.0, "cm360": 41.98}, {"name": "mlhzin", "edpi": 984.0, "cm360": 42.24}, {"name": "thamlike", "edpi": 984.0, "cm360": 42.24}, {"name": "podi", "edpi": 980.0, "cm360": 42.41}, {"name": "Bibu", "edpi": 980.0, "cm360": 42.41}, {"name": "pepe", "edpi": 968.0, "cm360": 42.94}, {"name": "Jame", "edpi": 960.0, "cm360": 43.3}, {"name": "floppy", "edpi": 960.0, "cm360": 43.3}, {"name": "zecco", "edpi": 960.0, "cm360": 43.3}, {"name": "Goosebreeder", "edpi": 960.0, "cm360": 43.3}, {"name": "Perfecto", "edpi": 960.0, "cm360": 43.3}, {"name": "YEKINDAR", "edpi": 960.0, "cm360": 43.3}, {"name": "venomzera", "edpi": 960.0, "cm360": 43.3}, {"name": "vsm", "edpi": 960.0, "cm360": 43.3}, {"name": "INS", "edpi": 960.0, "cm360": 43.3}, {"name": "tomaszin", "edpi": 960.0, "cm360": 43.3}, {"name": "Cooper", "edpi": 960.0, "cm360": 43.3}, {"name": "interz", "edpi": 960.0, "cm360": 43.3}, {"name": "EspiranTo", "edpi": 960.0, "cm360": 43.3}, {"name": "kyuubii", "edpi": 960.0, "cm360": 43.3}, {"name": "nython", "edpi": 960.0, "cm360": 43.3}, {"name": "asap", "edpi": 960.0, "cm360": 43.3}, {"name": "Goofy", "edpi": 960.0, "cm360": 43.3}, {"name": "wiz", "edpi": 960.0, "cm360": 43.3}, {"name": "paz", "edpi": 960.0, "cm360": 43.3}, {"name": "ToM223", "edpi": 960.0, "cm360": 43.3}, {"name": "Viggo", "edpi": 960.0, "cm360": 43.3}, {"name": "pr1metapz", "edpi": 960.0, "cm360": 43.3}, {"name": "Nexius", "edpi": 960.0, "cm360": 43.3}, {"name": "jresy", "edpi": 960.0, "cm360": 43.3}, {"name": "SHiPZ", "edpi": 960.0, "cm360": 43.3}, {"name": "stadodo", "edpi": 960.0, "cm360": 43.3}, {"name": "Veccil", "edpi": 960.0, "cm360": 43.3}, {"name": "swicher", "edpi": 960.0, "cm360": 43.3}, {"name": "hades", "edpi": 960.0, "cm360": 43.3}, {"name": "HS", "edpi": 960.0, "cm360": 43.3}, {"name": "choiv7", "edpi": 960.0, "cm360": 43.3}, {"name": "FinigaN", "edpi": 960.0, "cm360": 43.3}, {"name": "Noktse", "edpi": 952.0, "cm360": 43.66}, {"name": "Gratisfaction", "edpi": 950.0, "cm360": 43.75}, {"name": "Airax", "edpi": 940.0, "cm360": 44.22}, {"name": "n0te", "edpi": 940.0, "cm360": 44.22}, {"name": "salazar", "edpi": 940.0, "cm360": 44.22}, {"name": "SinK", "edpi": 940.0, "cm360": 44.22}, {"name": "ScreaM", "edpi": 940.0, "cm360": 44.22}, {"name": "Woro2k", "edpi": 932.0, "cm360": 44.6}, {"name": "Neityu", "edpi": 920.0, "cm360": 45.18}, {"name": "Brollan", "edpi": 920.0, "cm360": 45.18}, {"name": "FL4MUS", "edpi": 920.0, "cm360": 45.18}, {"name": "BELCHONOKK", "edpi": 920.0, "cm360": 45.18}, {"name": "nota", "edpi": 920.0, "cm360": 45.18}, {"name": "device", "edpi": 920.0, "cm360": 45.18}, {"name": "Gizmy", "edpi": 920.0, "cm360": 45.18}, {"name": "alpha", "edpi": 920.0, "cm360": 45.18}, {"name": "notineki", "edpi": 920.0, "cm360": 45.18}, {"name": "Masi", "edpi": 920.0, "cm360": 45.18}, {"name": "Ayteel", "edpi": 920.0, "cm360": 45.18}, {"name": "andr1x", "edpi": 920.0, "cm360": 45.18}, {"name": "kaahSENSEI", "edpi": 920.0, "cm360": 45.18}, {"name": "Stewie2k", "edpi": 920.0, "cm360": 45.18}, {"name": "maNkz", "edpi": 920.0, "cm360": 45.18}, {"name": "m0NESY", "edpi": 920.0, "cm360": 45.18}, {"name": "Techno4K", "edpi": 920.0, "cm360": 45.18}, {"name": "XANTARES", "edpi": 920.0, "cm360": 45.18}, {"name": "iM", "edpi": 920.0, "cm360": 45.18}, {"name": "Nertz", "edpi": 920.0, "cm360": 45.18}, {"name": "z4kr", "edpi": 920.0, "cm360": 45.18}, {"name": "cadiaN", "edpi": 920.0, "cm360": 45.18}, {"name": "try", "edpi": 920.0, "cm360": 45.18}, {"name": "xiELO", "edpi": 920.0, "cm360": 45.18}, {"name": "drop", "edpi": 920.0, "cm360": 45.18}, {"name": "xns", "edpi": 920.0, "cm360": 45.18}, {"name": "juanflatroo", "edpi": 920.0, "cm360": 45.18}, {"name": "xerolte", "edpi": 920.0, "cm360": 45.18}, {"name": "headtr1ck", "edpi": 920.0, "cm360": 45.18}, {"name": "mwlky", "edpi": 920.0, "cm360": 45.18}, {"name": "SaMey", "edpi": 920.0, "cm360": 45.18}, {"name": "keiz", "edpi": 920.0, "cm360": 45.18}, {"name": "mertz", "edpi": 920.0, "cm360": 45.18}, {"name": "fANDER", "edpi": 920.0, "cm360": 45.18}, {"name": "baz", "edpi": 912.0, "cm360": 45.57}, {"name": "Sapec", "edpi": 904.0, "cm360": 45.98}, {"name": "Burmylov", "edpi": 904.0, "cm360": 45.98}, {"name": "autimatic", "edpi": 900.0, "cm360": 46.18}, {"name": "dephh", "edpi": 900.0, "cm360": 46.18}, {"name": "meyern", "edpi": 900.0, "cm360": 46.18}, {"name": "Queenix", "edpi": 900.0, "cm360": 46.18}, {"name": "somebody", "edpi": 900.0, "cm360": 46.18}, {"name": "DeathZz", "edpi": 900.0, "cm360": 46.18}, {"name": "yvro", "edpi": 888.0, "cm360": 46.81}, {"name": "sjuush", "edpi": 888.0, "cm360": 46.81}, {"name": "TeSeS", "edpi": 880.0, "cm360": 47.23}, {"name": "s-chilla", "edpi": 880.0, "cm360": 47.23}, {"name": "brnz4n", "edpi": 880.0, "cm360": 47.23}, {"name": "s1ren", "edpi": 880.0, "cm360": 47.23}, {"name": "ksloks", "edpi": 880.0, "cm360": 47.23}, {"name": "wastzera", "edpi": 880.0, "cm360": 47.23}, {"name": "exit", "edpi": 880.0, "cm360": 47.23}, {"name": "Krad", "edpi": 880.0, "cm360": 47.23}, {"name": "xfl0ud", "edpi": 880.0, "cm360": 47.23}, {"name": "Luken", "edpi": 880.0, "cm360": 47.23}, {"name": "Icarus", "edpi": 880.0, "cm360": 47.23}, {"name": "sausol", "edpi": 880.0, "cm360": 47.23}, {"name": "afro", "edpi": 880.0, "cm360": 47.23}, {"name": "doc", "edpi": 880.0, "cm360": 47.23}, {"name": "Avid", "edpi": 880.0, "cm360": 47.23}, {"name": "KENSI", "edpi": 880.0, "cm360": 47.23}, {"name": "TRAVIS", "edpi": 880.0, "cm360": 47.23}, {"name": "fostar", "edpi": 880.0, "cm360": 47.23}, {"name": "naz", "edpi": 880.0, "cm360": 47.23}, {"name": "neaLaN", "edpi": 880.0, "cm360": 47.23}, {"name": "ERSIN", "edpi": 880.0, "cm360": 47.23}, {"name": "Extinct", "edpi": 880.0, "cm360": 47.23}, {"name": "poppins", "edpi": 880.0, "cm360": 47.23}, {"name": "myltsi", "edpi": 880.0, "cm360": 47.23}, {"name": "TOAO", "edpi": 880.0, "cm360": 47.23}, {"name": "fakerealityy", "edpi": 880.0, "cm360": 47.23}, {"name": "synyx", "edpi": 880.0, "cm360": 47.23}, {"name": "Folke", "edpi": 880.0, "cm360": 47.23}, {"name": "fame", "edpi": 880.0, "cm360": 47.23}, {"name": "ckzao", "edpi": 880.0, "cm360": 47.23}, {"name": "j0w", "edpi": 880.0, "cm360": 47.23}, {"name": "NickelBack", "edpi": 880.0, "cm360": 47.23}, {"name": "FaNg", "edpi": 880.0, "cm360": 47.23}, {"name": "coldzera", "edpi": 880.0, "cm360": 47.23}, {"name": "kressy", "edpi": 880.0, "cm360": 47.23}, {"name": "kolor", "edpi": 880.0, "cm360": 47.23}, {"name": "Dimaoneshot", "edpi": 880.0, "cm360": 47.23}, {"name": "v!NCHENSO7", "edpi": 880.0, "cm360": 47.23}, {"name": "xertioN", "edpi": 880.0, "cm360": 47.23}, {"name": "JamYoung", "edpi": 880.0, "cm360": 47.23}, {"name": "Swisher", "edpi": 880.0, "cm360": 47.23}, {"name": "ROUX", "edpi": 880.0, "cm360": 47.23}, {"name": "skizzyee", "edpi": 880.0, "cm360": 47.23}, {"name": "land1n", "edpi": 880.0, "cm360": 47.23}, {"name": "Fruitcupx", "edpi": 880.0, "cm360": 47.23}, {"name": "phaze", "edpi": 880.0, "cm360": 47.23}, {"name": "b4rtiN", "edpi": 880.0, "cm360": 47.23}, {"name": "Leakz", "edpi": 880.0, "cm360": 47.23}, {"name": "stressarN", "edpi": 880.0, "cm360": 47.23}, {"name": "electronic", "edpi": 880.0, "cm360": 47.23}, {"name": "Freeman", "edpi": 880.0, "cm360": 47.23}, {"name": "grecu", "edpi": 880.0, "cm360": 47.23}, {"name": "clockzi", "edpi": 880.0, "cm360": 47.23}, {"name": "buster", "edpi": 880.0, "cm360": 47.23}, {"name": "tatazin", "edpi": 880.0, "cm360": 47.23}, {"name": "adamS", "edpi": 880.0, "cm360": 47.23}, {"name": "clax", "edpi": 880.0, "cm360": 47.23}, {"name": "vinaabEAST", "edpi": 880.0, "cm360": 47.23}, {"name": "Infinite", "edpi": 880.0, "cm360": 47.23}, {"name": "PKL", "edpi": 880.0, "cm360": 47.23}, {"name": "erkaSt", "edpi": 880.0, "cm360": 47.23}, {"name": "supra", "edpi": 880.0, "cm360": 47.23}, {"name": "CeRq", "edpi": 880.0, "cm360": 47.23}, {"name": "LUCAS1", "edpi": 880.0, "cm360": 47.23}, {"name": "sterling", "edpi": 880.0, "cm360": 47.23}, {"name": "mchk", "edpi": 880.0, "cm360": 47.23}, {"name": "xsepower", "edpi": 880.0, "cm360": 47.23}, {"name": "adeX", "edpi": 878.16, "cm360": 47.33}, {"name": "edv", "edpi": 872.0, "cm360": 47.66}, {"name": "prosus", "edpi": 860.0, "cm360": 48.33}, {"name": "dobu", "edpi": 860.0, "cm360": 48.33}, {"name": "Aleksib", "edpi": 848.0, "cm360": 49.01}, {"name": "Mercury", "edpi": 848.0, "cm360": 49.01}, {"name": "zont1x", "edpi": 840.0, "cm360": 49.48}, {"name": "SYPH0", "edpi": 840.0, "cm360": 49.48}, {"name": "riskyb0b", "edpi": 840.0, "cm360": 49.48}, {"name": "nitr0", "edpi": 840.0, "cm360": 49.48}, {"name": "danoco", "edpi": 840.0, "cm360": 49.48}, {"name": "Kiy0o", "edpi": 840.0, "cm360": 49.48}, {"name": "X5G7V", "edpi": 840.0, "cm360": 49.48}, {"name": "pHoonyJ", "edpi": 840.0, "cm360": 49.48}, {"name": "Krimbo", "edpi": 840.0, "cm360": 49.48}, {"name": "faveN", "edpi": 840.0, "cm360": 49.48}, {"name": "1eer", "edpi": 840.0, "cm360": 49.48}, {"name": "imoRR", "edpi": 840.0, "cm360": 49.48}, {"name": "Patsi", "edpi": 840.0, "cm360": 49.48}, {"name": "NickyB", "edpi": 840.0, "cm360": 49.48}, {"name": "h4rn", "edpi": 840.0, "cm360": 49.48}, {"name": "Jackinho", "edpi": 840.0, "cm360": 49.48}, {"name": "yAmi", "edpi": 840.0, "cm360": 49.48}, {"name": "twenty3", "edpi": 840.0, "cm360": 49.48}, {"name": "bizinha", "edpi": 840.0, "cm360": 49.48}, {"name": "sSen", "edpi": 840.0, "cm360": 49.48}, {"name": "joel", "edpi": 840.0, "cm360": 49.48}, {"name": "mantuu", "edpi": 840.0, "cm360": 49.48}, {"name": "Maze", "edpi": 840.0, "cm360": 49.48}, {"name": "Robiin", "edpi": 840.0, "cm360": 49.48}, {"name": "sh1ro", "edpi": 832.0, "cm360": 49.96}, {"name": "shield", "edpi": 832.0, "cm360": 49.96}, {"name": "arTisT", "edpi": 832.0, "cm360": 49.96}, {"name": "nestee", "edpi": 827.2, "cm360": 50.25}, {"name": "Keoz", "edpi": 824.32, "cm360": 50.42}, {"name": "yxngstxr", "edpi": 816.0, "cm360": 50.94}, {"name": "Br4tkO", "edpi": 816.0, "cm360": 50.94}, {"name": "acoR", "edpi": 808.0, "cm360": 51.44}, {"name": "shalfey", "edpi": 804.0, "cm360": 51.7}, {"name": "Olaie", "edpi": 800.0, "cm360": 51.95}, {"name": "Jorko", "edpi": 800.0, "cm360": 51.95}, {"name": "volt", "edpi": 800.0, "cm360": 51.95}, {"name": "AdrieN", "edpi": 800.0, "cm360": 51.95}, {"name": "zewts", "edpi": 800.0, "cm360": 51.95}, {"name": "tudsoN", "edpi": 800.0, "cm360": 51.95}, {"name": "Znorux", "edpi": 800.0, "cm360": 51.95}, {"name": "n0thing", "edpi": 800.0, "cm360": 51.95}, {"name": "torzsi", "edpi": 800.0, "cm360": 51.95}, {"name": "910", "edpi": 800.0, "cm360": 51.95}, {"name": "jL", "edpi": 800.0, "cm360": 51.95}, {"name": "hypex", "edpi": 800.0, "cm360": 51.95}, {"name": "Staehr", "edpi": 800.0, "cm360": 51.95}, {"name": "Lucky", "edpi": 800.0, "cm360": 51.95}, {"name": "esenthial", "edpi": 800.0, "cm360": 51.95}, {"name": "Snappi", "edpi": 800.0, "cm360": 51.95}, {"name": "dumau", "edpi": 800.0, "cm360": 51.95}, {"name": "saffee", "edpi": 800.0, "cm360": 51.95}, {"name": "DANK1NG", "edpi": 800.0, "cm360": 51.95}, {"name": "HexT", "edpi": 800.0, "cm360": 51.95}, {"name": "Magnojez", "edpi": 800.0, "cm360": 51.95}, {"name": "pancc", "edpi": 800.0, "cm360": 51.95}, {"name": "decenty", "edpi": 800.0, "cm360": 51.95}, {"name": "sdy", "edpi": 800.0, "cm360": 51.95}, {"name": "jambo", "edpi": 800.0, "cm360": 51.95}, {"name": "s0und", "edpi": 800.0, "cm360": 51.95}, {"name": "kraghen", "edpi": 800.0, "cm360": 51.95}, {"name": "DemQQ", "edpi": 800.0, "cm360": 51.95}, {"name": "max", "edpi": 800.0, "cm360": 51.95}, {"name": "Mol011", "edpi": 800.0, "cm360": 51.95}, {"name": "Djoko", "edpi": 800.0, "cm360": 51.95}, {"name": "Banjo", "edpi": 800.0, "cm360": 51.95}, {"name": "VLDN", "edpi": 800.0, "cm360": 51.95}, {"name": "Ro1f", "edpi": 800.0, "cm360": 51.95}, {"name": "bobeksde", "edpi": 800.0, "cm360": 51.95}, {"name": "AyeZ", "edpi": 800.0, "cm360": 51.95}, {"name": "hayanh", "edpi": 800.0, "cm360": 51.95}, {"name": "MoDo", "edpi": 800.0, "cm360": 51.95}, {"name": "AZUWU", "edpi": 800.0, "cm360": 51.95}, {"name": "Plopski", "edpi": 800.0, "cm360": 51.95}, {"name": "glowiing", "edpi": 800.0, "cm360": 51.95}, {"name": "Tapewaare", "edpi": 800.0, "cm360": 51.95}, {"name": "kabal", "edpi": 800.0, "cm360": 51.95}, {"name": "Magisk", "edpi": 800.0, "cm360": 51.95}, {"name": "nocries", "edpi": 800.0, "cm360": 51.95}, {"name": "Lekr0", "edpi": 800.0, "cm360": 51.95}, {"name": "Svedjehed", "edpi": 800.0, "cm360": 51.95}, {"name": "virtuoso", "edpi": 800.0, "cm360": 51.95}, {"name": "tomiko", "edpi": 800.0, "cm360": 51.95}, {"name": "Skodo", "edpi": 800.0, "cm360": 51.95}, {"name": "GA1De", "edpi": 800.0, "cm360": 51.95}, {"name": "Ed1m", "edpi": 800.0, "cm360": 51.95}, {"name": "k1to", "edpi": 800.0, "cm360": 51.95}, {"name": "suns1de", "edpi": 800.0, "cm360": 51.95}, {"name": "mynio", "edpi": 800.0, "cm360": 51.95}, {"name": "MarkE", "edpi": 800.0, "cm360": 51.95}, {"name": "n1cks", "edpi": 800.0, "cm360": 51.95}, {"name": "mawth", "edpi": 800.0, "cm360": 51.95}, {"name": "Raijin", "edpi": 800.0, "cm360": 51.95}, {"name": "kashl1d", "edpi": 800.0, "cm360": 51.95}, {"name": "nyezin", "edpi": 800.0, "cm360": 51.95}, {"name": "bsd", "edpi": 800.0, "cm360": 51.95}, {"name": "puni", "edpi": 800.0, "cm360": 51.95}, {"name": "gabs", "edpi": 800.0, "cm360": 51.95}, {"name": "nafany", "edpi": 800.0, "cm360": 51.95}, {"name": "k4nfuz", "edpi": 800.0, "cm360": 51.95}, {"name": "bekker", "edpi": 800.0, "cm360": 51.95}, {"name": "D0cC", "edpi": 800.0, "cm360": 51.95}, {"name": "Hatz", "edpi": 800.0, "cm360": 51.95}, {"name": "Nicks", "edpi": 800.0, "cm360": 51.95}, {"name": "hyped", "edpi": 800.0, "cm360": 51.95}, {"name": "sense", "edpi": 800.0, "cm360": 51.95}, {"name": "B\u00f8ghmagiC", "edpi": 800.0, "cm360": 51.95}, {"name": "TIMhehe", "edpi": 800.0, "cm360": 51.95}, {"name": "ZywOo", "edpi": 800.0, "cm360": 51.95}, {"name": "malbsMd", "edpi": 800.0, "cm360": 51.95}, {"name": "Frozen", "edpi": 800.0, "cm360": 51.95}, {"name": "JBOEN", "edpi": 800.0, "cm360": 51.95}, {"name": "MartinezSa", "edpi": 800.0, "cm360": 51.95}, {"name": "ryu", "edpi": 800.0, "cm360": 51.95}, {"name": "FalleN", "edpi": 800.0, "cm360": 51.95}, {"name": "Ex3rcice", "edpi": 800.0, "cm360": 51.95}, {"name": "Kursy", "edpi": 800.0, "cm360": 51.95}, {"name": "latto", "edpi": 800.0, "cm360": 51.95}, {"name": "Jee", "edpi": 800.0, "cm360": 51.95}, {"name": "mhL", "edpi": 800.0, "cm360": 51.95}, {"name": "nettik", "edpi": 800.0, "cm360": 51.95}, {"name": "mizu", "edpi": 800.0, "cm360": 51.95}, {"name": "noway", "edpi": 800.0, "cm360": 51.95}, {"name": "skullz", "edpi": 800.0, "cm360": 51.95}, {"name": "Shr", "edpi": 800.0, "cm360": 51.95}, {"name": "cool4st", "edpi": 800.0, "cm360": 51.95}, {"name": "krazy", "edpi": 800.0, "cm360": 51.95}, {"name": "Lucaozy", "edpi": 800.0, "cm360": 51.95}, {"name": "Summer", "edpi": 800.0, "cm360": 51.95}, {"name": "XELLOW", "edpi": 800.0, "cm360": 51.95}, {"name": "rigoN", "edpi": 800.0, "cm360": 51.95}, {"name": "Zyphon", "edpi": 800.0, "cm360": 51.95}, {"name": "buda", "edpi": 800.0, "cm360": 51.95}, {"name": "t9rnay", "edpi": 800.0, "cm360": 51.95}, {"name": "history", "edpi": 800.0, "cm360": 51.95}, {"name": "felps", "edpi": 800.0, "cm360": 51.95}, {"name": "c0llins", "edpi": 800.0, "cm360": 51.95}, {"name": "atarax1a", "edpi": 800.0, "cm360": 51.95}, {"name": "NOPEEJ", "edpi": 800.0, "cm360": 51.95}, {"name": "lash", "edpi": 800.0, "cm360": 51.95}, {"name": "JW", "edpi": 800.0, "cm360": 51.95}, {"name": "maxxkor", "edpi": 800.0, "cm360": 51.95}, {"name": "twist", "edpi": 800.0, "cm360": 51.95}, {"name": "REDSTAR", "edpi": 800.0, "cm360": 51.95}, {"name": "L00m1", "edpi": 800.0, "cm360": 51.95}, {"name": "CoJoMo", "edpi": 800.0, "cm360": 51.95}, {"name": "tAk", "edpi": 800.0, "cm360": 51.95}, {"name": "aVN", "edpi": 800.0, "cm360": 51.95}, {"name": "weqt2", "edpi": 800.0, "cm360": 51.95}, {"name": "cptkurtka023", "edpi": 800.0, "cm360": 51.95}, {"name": "nukkye", "edpi": 800.0, "cm360": 51.95}, {"name": "aNdu", "edpi": 800.0, "cm360": 51.95}, {"name": "KEi", "edpi": 800.0, "cm360": 51.95}, {"name": "DeStiNy", "edpi": 800.0, "cm360": 51.95}, {"name": "motm", "edpi": 800.0, "cm360": 51.95}, {"name": "ICY", "edpi": 800.0, "cm360": 51.95}, {"name": "hAdji", "edpi": 800.0, "cm360": 51.95}, {"name": "prt", "edpi": 800.0, "cm360": 51.95}, {"name": "gxx", "edpi": 800.0, "cm360": 51.95}, {"name": "divine", "edpi": 800.0, "cm360": 51.95}, {"name": "b0RUP", "edpi": 800.0, "cm360": 51.95}, {"name": "Dementor", "edpi": 800.0, "cm360": 51.95}, {"name": "hardzao", "edpi": 800.0, "cm360": 51.95}, {"name": "mo0n", "edpi": 800.0, "cm360": 51.95}, {"name": "shox", "edpi": 800.0, "cm360": 51.95}, {"name": "ISSAA", "edpi": 800.0, "cm360": 51.95}, {"name": "Kaze", "edpi": 800.0, "cm360": 51.95}, {"name": "Kristou", "edpi": 800.0, "cm360": 51.95}, {"name": "farlig", "edpi": 800.0, "cm360": 51.95}, {"name": "Jonji", "edpi": 800.0, "cm360": 51.95}, {"name": "PANIX", "edpi": 800.0, "cm360": 51.95}, {"name": "S3NSEY", "edpi": 800.0, "cm360": 51.95}, {"name": "XotiC", "edpi": 800.0, "cm360": 51.95}, {"name": "fino", "edpi": 800.0, "cm360": 51.95}, {"name": "kadziu", "edpi": 800.0, "cm360": 51.95}, {"name": "desh", "edpi": 800.0, "cm360": 51.95}, {"name": "pashaBiceps", "edpi": 800.0, "cm360": 51.95}, {"name": "nEMANHA", "edpi": 780.0, "cm360": 53.29}, {"name": "Draken", "edpi": 780.0, "cm360": 53.29}, {"name": "OLGA", "edpi": 776.0, "cm360": 53.56}, {"name": "urban0", "edpi": 775.0, "cm360": 53.63}, {"name": "lux", "edpi": 768.0, "cm360": 54.12}, {"name": "VINI", "edpi": 764.0, "cm360": 54.4}, {"name": "apEX", "edpi": 764.0, "cm360": 54.4}, {"name": "cej0t", "edpi": 760.0, "cm360": 54.69}, {"name": "REZ", "edpi": 760.0, "cm360": 54.69}, {"name": "ultimate", "edpi": 760.0, "cm360": 54.69}, {"name": "FL1T", "edpi": 760.0, "cm360": 54.69}, {"name": "nqz", "edpi": 760.0, "cm360": 54.69}, {"name": "zorte", "edpi": 760.0, "cm360": 54.69}, {"name": "slaxz-", "edpi": 760.0, "cm360": 54.69}, {"name": "Griller", "edpi": 760.0, "cm360": 54.69}, {"name": "Liazz", "edpi": 760.0, "cm360": 54.69}, {"name": "mezii", "edpi": 760.0, "cm360": 54.69}, {"name": "broky", "edpi": 760.0, "cm360": 54.69}, {"name": "mir", "edpi": 760.0, "cm360": 54.69}, {"name": "molodoy", "edpi": 760.0, "cm360": 54.69}, {"name": "khaN", "edpi": 760.0, "cm360": 54.69}, {"name": "SHOOWTiMe", "edpi": 760.0, "cm360": 54.69}, {"name": "lov1kus", "edpi": 760.0, "cm360": 54.69}, {"name": "nin9", "edpi": 760.0, "cm360": 54.69}, {"name": "KWERTZZ", "edpi": 760.0, "cm360": 54.69}, {"name": "simke", "edpi": 760.0, "cm360": 54.69}, {"name": "m3wsu", "edpi": 760.0, "cm360": 54.69}, {"name": "zock", "edpi": 760.0, "cm360": 54.69}, {"name": "ANa", "edpi": 760.0, "cm360": 54.69}, {"name": "aliStair", "edpi": 760.0, "cm360": 54.69}, {"name": "fer", "edpi": 760.0, "cm360": 54.69}, {"name": "poizon", "edpi": 760.0, "cm360": 54.69}, {"name": "JUST", "edpi": 760.0, "cm360": 54.69}, {"name": "AJTT", "edpi": 760.0, "cm360": 54.69}, {"name": "hasteka", "edpi": 760.0, "cm360": 54.69}, {"name": "Nikodeon", "edpi": 756.8, "cm360": 54.92}, {"name": "Dani", "edpi": 752.0, "cm360": 55.27}, {"name": "Smithzz", "edpi": 752.0, "cm360": 55.27}, {"name": "ErycTriceps", "edpi": 752.0, "cm360": 55.27}, {"name": "jks", "edpi": 740.0, "cm360": 56.17}, {"name": "Kind0", "edpi": 740.0, "cm360": 56.17}, {"name": "Wolfy", "edpi": 740.0, "cm360": 56.17}, {"name": "rain", "edpi": 736.0, "cm360": 56.47}, {"name": "ANeraX", "edpi": 736.0, "cm360": 56.47}, {"name": "JASONR", "edpi": 736.0, "cm360": 56.47}, {"name": "xKacpersky", "edpi": 732.0, "cm360": 56.78}, {"name": "kRaSnaL", "edpi": 728.0, "cm360": 57.09}, {"name": "lcf", "edpi": 728.0, "cm360": 57.09}, {"name": "day0s", "edpi": 724.0, "cm360": 57.41}, {"name": "oSee", "edpi": 720.0, "cm360": 57.73}, {"name": "ohnepixel", "edpi": 720.0, "cm360": 57.73}, {"name": "aidKiT", "edpi": 720.0, "cm360": 57.73}, {"name": "NiKo", "edpi": 720.0, "cm360": 57.73}, {"name": "karrigan", "edpi": 720.0, "cm360": 57.73}, {"name": "nilo", "edpi": 720.0, "cm360": 57.73}, {"name": "HooXi", "edpi": 720.0, "cm360": 57.73}, {"name": "jabbi", "edpi": 720.0, "cm360": 57.73}, {"name": "alex666", "edpi": 720.0, "cm360": 57.73}, {"name": "KaiR0N-", "edpi": 720.0, "cm360": 57.73}, {"name": "arrozdoce", "edpi": 720.0, "cm360": 57.73}, {"name": "spooke", "edpi": 720.0, "cm360": 57.73}, {"name": "s1n", "edpi": 720.0, "cm360": 57.73}, {"name": "TMB", "edpi": 720.0, "cm360": 57.73}, {"name": "darchevile", "edpi": 720.0, "cm360": 57.73}, {"name": "chudy", "edpi": 720.0, "cm360": 57.73}, {"name": "yepz", "edpi": 720.0, "cm360": 57.73}, {"name": "dex", "edpi": 720.0, "cm360": 57.73}, {"name": "mirbit", "edpi": 720.0, "cm360": 57.73}, {"name": "jocab", "edpi": 720.0, "cm360": 57.73}, {"name": "sl3nd", "edpi": 720.0, "cm360": 57.73}, {"name": "Blytz", "edpi": 720.0, "cm360": 57.73}, {"name": "innocent", "edpi": 720.0, "cm360": 57.73}, {"name": "Byali", "edpi": 720.0, "cm360": 57.73}, {"name": "leo_drk", "edpi": 720.0, "cm360": 57.73}, {"name": "Q-Q", "edpi": 720.0, "cm360": 57.73}, {"name": "alkarenn", "edpi": 720.0, "cm360": 57.73}, {"name": "SunPayus", "edpi": 720.0, "cm360": 57.73}, {"name": "Snax", "edpi": 720.0, "cm360": 57.73}, {"name": "hallzerk", "edpi": 720.0, "cm360": 57.73}, {"name": "Fazery", "edpi": 720.0, "cm360": 57.73}, {"name": "refrezh", "edpi": 720.0, "cm360": 57.73}, {"name": "bnox", "edpi": 720.0, "cm360": 57.73}, {"name": "Brooxsy", "edpi": 720.0, "cm360": 57.73}, {"name": "Wolffe", "edpi": 720.0, "cm360": 57.73}, {"name": "dav1g", "edpi": 720.0, "cm360": 57.73}, {"name": "eraa", "edpi": 720.0, "cm360": 57.73}, {"name": "smooya", "edpi": 720.0, "cm360": 57.73}, {"name": "Kunai", "edpi": 720.0, "cm360": 57.73}, {"name": "SELLTER", "edpi": 720.0, "cm360": 57.73}, {"name": "snowiee", "edpi": 720.0, "cm360": 57.73}, {"name": "asran", "edpi": 720.0, "cm360": 57.73}, {"name": "austin", "edpi": 720.0, "cm360": 57.73}, {"name": "BluePho3nix", "edpi": 720.0, "cm360": 57.73}, {"name": "DiMKE", "edpi": 720.0, "cm360": 57.73}, {"name": "LNZ", "edpi": 716.0, "cm360": 58.05}, {"name": "danistzz", "edpi": 716.0, "cm360": 58.05}, {"name": "Joey", "edpi": 712.0, "cm360": 58.38}, {"name": "sNx", "edpi": 712.0, "cm360": 58.38}, {"name": "Cryptic", "edpi": 708.0, "cm360": 58.71}, {"name": "kye", "edpi": 708.0, "cm360": 58.71}, {"name": "ropz", "edpi": 708.0, "cm360": 58.71}, {"name": "n1ssim", "edpi": 708.0, "cm360": 58.71}, {"name": "Starry", "edpi": 708.0, "cm360": 58.71}, {"name": "CSO", "edpi": 708.0, "cm360": 58.71}, {"name": "emi", "edpi": 708.0, "cm360": 58.71}, {"name": "KalubeR", "edpi": 708.0, "cm360": 58.71}, {"name": "Girafffe", "edpi": 708.0, "cm360": 58.71}, {"name": "Kylar", "edpi": 708.0, "cm360": 58.71}, {"name": "happ", "edpi": 708.0, "cm360": 58.71}, {"name": "ottoNd", "edpi": 708.0, "cm360": 58.71}, {"name": "ChildKing", "edpi": 704.0, "cm360": 59.04}, {"name": "koala", "edpi": 704.0, "cm360": 59.04}, {"name": "birdfromsky", "edpi": 704.0, "cm360": 59.04}, {"name": "jared", "edpi": 704.0, "cm360": 59.04}, {"name": "Tauson", "edpi": 700.0, "cm360": 59.38}, {"name": "biguzera", "edpi": 700.0, "cm360": 59.38}, {"name": "Markeloff", "edpi": 700.0, "cm360": 59.38}, {"name": "ex1st", "edpi": 700.0, "cm360": 59.38}, {"name": "Pepo", "edpi": 700.0, "cm360": 59.38}, {"name": "OKOLICIOUZ", "edpi": 697.5, "cm360": 59.59}, {"name": "facecrack", "edpi": 690.0, "cm360": 60.24}, {"name": "shokz", "edpi": 688.0, "cm360": 60.41}, {"name": "Enzo", "edpi": 688.0, "cm360": 60.41}, {"name": "R3ZLOO", "edpi": 687.5, "cm360": 60.46}, {"name": "isak", "edpi": 684.0, "cm360": 60.77}, {"name": "togs", "edpi": 680.0, "cm360": 61.12}, {"name": "IceBerg", "edpi": 680.0, "cm360": 61.12}, {"name": "aragornN", "edpi": 680.0, "cm360": 61.12}, {"name": "majky", "edpi": 680.0, "cm360": 61.12}, {"name": "Lewis", "edpi": 680.0, "cm360": 61.12}, {"name": "sk1tt", "edpi": 680.0, "cm360": 61.12}, {"name": "kroK", "edpi": 680.0, "cm360": 61.12}, {"name": "PerX", "edpi": 680.0, "cm360": 61.12}, {"name": "siuhy", "edpi": 680.0, "cm360": 61.12}, {"name": "Twistzz", "edpi": 680.0, "cm360": 61.12}, {"name": "d1Ledez", "edpi": 680.0, "cm360": 61.12}, {"name": "JBa", "edpi": 680.0, "cm360": 61.12}, {"name": "righi", "edpi": 680.0, "cm360": 61.12}, {"name": "Aaron", "edpi": 680.0, "cm360": 61.12}, {"name": "Trucklover86", "edpi": 680.0, "cm360": 61.12}, {"name": "MahaR", "edpi": 680.0, "cm360": 61.12}, {"name": "F1KU", "edpi": 680.0, "cm360": 61.12}, {"name": "BOROS", "edpi": 680.0, "cm360": 61.12}, {"name": "2high", "edpi": 680.0, "cm360": 61.12}, {"name": "fREQ", "edpi": 680.0, "cm360": 61.12}, {"name": "zeRRoFIX", "edpi": 680.0, "cm360": 61.12}, {"name": "shane", "edpi": 680.0, "cm360": 61.12}, {"name": "abr", "edpi": 680.0, "cm360": 61.12}, {"name": "maty", "edpi": 680.0, "cm360": 61.12}, {"name": "Sobol", "edpi": 680.0, "cm360": 61.12}, {"name": "cJ dA K1nG", "edpi": 680.0, "cm360": 61.12}, {"name": "zAAz", "edpi": 680.0, "cm360": 61.12}, {"name": "sh3nanigan", "edpi": 680.0, "cm360": 61.12}, {"name": "Thour", "edpi": 680.0, "cm360": 61.12}, {"name": "Skadoodle", "edpi": 672.0, "cm360": 61.85}, {"name": "BnTeT", "edpi": 668.25, "cm360": 62.2}, {"name": "hampus", "edpi": 668.0, "cm360": 62.22}, {"name": "JACKZ", "edpi": 664.4, "cm360": 62.56}, {"name": "moonwalk", "edpi": 664.0, "cm360": 62.6}, {"name": "b1t", "edpi": 660.0, "cm360": 62.98}, {"name": "Freakazoid", "edpi": 660.0, "cm360": 62.98}, {"name": "ewjerkz", "edpi": 660.0, "cm360": 62.98}, {"name": "Valde", "edpi": 660.0, "cm360": 62.98}, {"name": "uli", "edpi": 660.0, "cm360": 62.98}, {"name": "Chr1zN", "edpi": 656.0, "cm360": 63.36}, {"name": "matys", "edpi": 656.0, "cm360": 63.36}, {"name": "Krabeni", "edpi": 656.0, "cm360": 63.36}, {"name": "mASKED", "edpi": 644.0, "cm360": 64.54}, {"name": "b1elany", "edpi": 640.0, "cm360": 64.94}, {"name": "bajmi", "edpi": 640.0, "cm360": 64.94}, {"name": "NAF", "edpi": 640.0, "cm360": 64.94}, {"name": "snow", "edpi": 640.0, "cm360": 64.94}, {"name": "EmiliaQAQ", "edpi": 640.0, "cm360": 64.94}, {"name": "C4LLM3SU3", "edpi": 640.0, "cm360": 64.94}, {"name": "satsu", "edpi": 640.0, "cm360": 64.94}, {"name": "opdust", "edpi": 640.0, "cm360": 64.94}, {"name": "d4rty", "edpi": 640.0, "cm360": 64.94}, {"name": "r3salt", "edpi": 640.0, "cm360": 64.94}, {"name": "Sdaim", "edpi": 640.0, "cm360": 64.94}, {"name": "POLO", "edpi": 640.0, "cm360": 64.94}, {"name": "Qlocuu", "edpi": 640.0, "cm360": 64.94}, {"name": "phr", "edpi": 640.0, "cm360": 64.94}, {"name": "SIXER", "edpi": 640.0, "cm360": 64.94}, {"name": "STYKO", "edpi": 640.0, "cm360": 64.94}, {"name": "red", "edpi": 640.0, "cm360": 64.94}, {"name": "poka", "edpi": 640.0, "cm360": 64.94}, {"name": "tabseN", "edpi": 640.0, "cm360": 64.94}, {"name": "Kjaerbye", "edpi": 640.0, "cm360": 64.94}, {"name": "raalz", "edpi": 640.0, "cm360": 64.94}, {"name": "Flayy", "edpi": 640.0, "cm360": 64.94}, {"name": "Beccie", "edpi": 640.0, "cm360": 64.94}, {"name": "captainMo", "edpi": 640.0, "cm360": 64.94}, {"name": "Boye", "edpi": 640.0, "cm360": 64.94}, {"name": "MiGHTYMAX", "edpi": 640.0, "cm360": 64.94}, {"name": "jkaem", "edpi": 640.0, "cm360": 64.94}, {"name": "Surreal", "edpi": 640.0, "cm360": 64.94}, {"name": "devoduvek", "edpi": 640.0, "cm360": 64.94}, {"name": "Fessor", "edpi": 640.0, "cm360": 64.94}, {"name": "reversive", "edpi": 640.0, "cm360": 64.94}, {"name": "Topa", "edpi": 640.0, "cm360": 64.94}, {"name": "Laski", "edpi": 636.0, "cm360": 65.35}, {"name": "awzek", "edpi": 636.0, "cm360": 65.35}, {"name": "SHiNE", "edpi": 632.0, "cm360": 65.77}, {"name": "pr", "edpi": 632.0, "cm360": 65.77}, {"name": "r3kt", "edpi": 624.0, "cm360": 66.61}, {"name": "blameF", "edpi": 620.0, "cm360": 67.04}, {"name": "ztr", "edpi": 620.0, "cm360": 67.04}, {"name": "SHOCK", "edpi": 620.0, "cm360": 67.04}, {"name": "flying", "edpi": 620.0, "cm360": 67.04}, {"name": "oxygeN", "edpi": 620.0, "cm360": 67.04}, {"name": "HUASOPEEK", "edpi": 608.0, "cm360": 68.36}, {"name": "Cjoffo", "edpi": 608.0, "cm360": 68.36}, {"name": "matios", "edpi": 604.0, "cm360": 68.81}, {"name": "nellozz", "edpi": 604.0, "cm360": 68.81}, {"name": "Nodios", "edpi": 604.0, "cm360": 68.81}, {"name": "Bambosh", "edpi": 600.0, "cm360": 69.27}, {"name": "dgt", "edpi": 600.0, "cm360": 69.27}, {"name": "deco", "edpi": 600.0, "cm360": 69.27}, {"name": "poiii", "edpi": 600.0, "cm360": 69.27}, {"name": "ritchiE", "edpi": 600.0, "cm360": 69.27}, {"name": "mediocrity", "edpi": 600.0, "cm360": 69.27}, {"name": "cxzi", "edpi": 600.0, "cm360": 69.27}, {"name": "sL1m3", "edpi": 600.0, "cm360": 69.27}, {"name": "discoStar", "edpi": 600.0, "cm360": 69.27}, {"name": "magixx", "edpi": 600.0, "cm360": 69.27}, {"name": "xelex", "edpi": 600.0, "cm360": 69.27}, {"name": "Jimpphat", "edpi": 600.0, "cm360": 69.27}, {"name": "Boombl4", "edpi": 600.0, "cm360": 69.27}, {"name": "sowalio", "edpi": 600.0, "cm360": 69.27}, {"name": "dziugss", "edpi": 600.0, "cm360": 69.27}, {"name": "CYPHER", "edpi": 600.0, "cm360": 69.27}, {"name": "alex", "edpi": 600.0, "cm360": 69.27}, {"name": "Dragon", "edpi": 600.0, "cm360": 69.27}, {"name": "controlez", "edpi": 600.0, "cm360": 69.27}, {"name": "Bart4k", "edpi": 600.0, "cm360": 69.27}, {"name": "hazr", "edpi": 600.0, "cm360": 69.27}, {"name": "dycha", "edpi": 600.0, "cm360": 69.27}, {"name": "Tuurtle", "edpi": 600.0, "cm360": 69.27}, {"name": "AW", "edpi": 600.0, "cm360": 69.27}, {"name": "CacaNito", "edpi": 600.0, "cm360": 69.27}, {"name": "zehN", "edpi": 600.0, "cm360": 69.27}, {"name": "b0denmaster", "edpi": 600.0, "cm360": 69.27}, {"name": "brax", "edpi": 600.0, "cm360": 69.27}, {"name": "MoriiSko", "edpi": 594.0, "cm360": 69.97}, {"name": "slaxejezzz", "edpi": 592.0, "cm360": 70.21}, {"name": "flamie", "edpi": 592.0, "cm360": 70.21}, {"name": "Annihilation", "edpi": 592.0, "cm360": 70.21}, {"name": "GaBi", "edpi": 584.0, "cm360": 71.17}, {"name": "bLitz", "edpi": 580.0, "cm360": 71.66}, {"name": "PR", "edpi": 580.0, "cm360": 71.66}, {"name": "Nami", "edpi": 580.0, "cm360": 71.66}, {"name": "KRIMZ", "edpi": 580.0, "cm360": 71.66}, {"name": "NEOFRAG", "edpi": 580.0, "cm360": 71.66}, {"name": "TjP", "edpi": 580.0, "cm360": 71.66}, {"name": "Dytor", "edpi": 580.0, "cm360": 71.66}, {"name": "HEAP", "edpi": 580.0, "cm360": 71.66}, {"name": "Thomas", "edpi": 580.0, "cm360": 71.66}, {"name": "Grim", "edpi": 576.0, "cm360": 72.16}, {"name": "Altekz", "edpi": 576.0, "cm360": 72.16}, {"name": "ay0k", "edpi": 572.0, "cm360": 72.66}, {"name": "misutaaa", "edpi": 568.0, "cm360": 73.18}, {"name": "cairne", "edpi": 568.0, "cm360": 73.18}, {"name": "Kisserek", "edpi": 568.0, "cm360": 73.18}, {"name": "Ag1l", "edpi": 568.0, "cm360": 73.18}, {"name": "Drop", "edpi": 568.0, "cm360": 73.18}, {"name": "ADDICT", "edpi": 564.0, "cm360": 73.69}, {"name": "Marix", "edpi": 560.0, "cm360": 74.22}, {"name": "susp", "edpi": 560.0, "cm360": 74.22}, {"name": "adamb", "edpi": 560.0, "cm360": 74.22}, {"name": "nut nut", "edpi": 560.0, "cm360": 74.22}, {"name": "Gn\u00f8ffe", "edpi": 560.0, "cm360": 74.22}, {"name": "luchov", "edpi": 560.0, "cm360": 74.22}, {"name": "cmtry", "edpi": 560.0, "cm360": 74.22}, {"name": "dem0n", "edpi": 560.0, "cm360": 74.22}, {"name": "MaiL09", "edpi": 560.0, "cm360": 74.22}, {"name": "dea", "edpi": 560.0, "cm360": 74.22}, {"name": "Qiyarah", "edpi": 560.0, "cm360": 74.22}, {"name": "freshie", "edpi": 560.0, "cm360": 74.22}, {"name": "ren", "edpi": 560.0, "cm360": 74.22}, {"name": "JUGi", "edpi": 560.0, "cm360": 74.22}, {"name": "chopper", "edpi": 560.0, "cm360": 74.22}, {"name": "levi", "edpi": 560.0, "cm360": 74.22}, {"name": "dennyslaw", "edpi": 560.0, "cm360": 74.22}, {"name": "Patti", "edpi": 560.0, "cm360": 74.22}, {"name": "mopoz", "edpi": 560.0, "cm360": 74.22}, {"name": "upE", "edpi": 560.0, "cm360": 74.22}, {"name": "juho", "edpi": 560.0, "cm360": 74.22}, {"name": "hfah", "edpi": 560.0, "cm360": 74.22}, {"name": "Walco", "edpi": 560.0, "cm360": 74.22}, {"name": "kreaz", "edpi": 560.0, "cm360": 74.22}, {"name": "deemO", "edpi": 560.0, "cm360": 74.22}, {"name": "delle", "edpi": 552.0, "cm360": 75.3}, {"name": "Lack1", "edpi": 548.0, "cm360": 75.85}, {"name": "MistR", "edpi": 544.0, "cm360": 76.4}, {"name": "maxster", "edpi": 544.0, "cm360": 76.4}, {"name": "Chawzyyy", "edpi": 544.0, "cm360": 76.4}, {"name": "fear", "edpi": 540.0, "cm360": 76.97}, {"name": "rdnzao", "edpi": 540.0, "cm360": 76.97}, {"name": "ponter", "edpi": 540.0, "cm360": 76.97}, {"name": "nosraC", "edpi": 540.0, "cm360": 76.97}, {"name": "MisteM", "edpi": 532.0, "cm360": 78.13}, {"name": "kensizor", "edpi": 520.0, "cm360": 79.93}, {"name": "kodak", "edpi": 520.0, "cm360": 79.93}, {"name": "niko", "edpi": 520.0, "cm360": 79.93}, {"name": "stesso", "edpi": 520.0, "cm360": 79.93}, {"name": "rmn", "edpi": 512.0, "cm360": 81.18}, {"name": "StRoGo", "edpi": 510.0, "cm360": 81.5}, {"name": "shz", "edpi": 500.0, "cm360": 83.13}, {"name": "Nayomy", "edpi": 496.0, "cm360": 83.8}, {"name": "miwo", "edpi": 480.0, "cm360": 86.59}, {"name": "Rip", "edpi": 480.0, "cm360": 86.59}, {"name": "Forester", "edpi": 480.0, "cm360": 86.59}, {"name": "Nivera", "edpi": 480.0, "cm360": 86.59}, {"name": "Norwi", "edpi": 480.0, "cm360": 86.59}, {"name": "beastik", "edpi": 480.0, "cm360": 86.59}, {"name": "honda", "edpi": 480.0, "cm360": 86.59}, {"name": "FoG", "edpi": 480.0, "cm360": 86.59}, {"name": "Python", "edpi": 460.0, "cm360": 90.36}, {"name": "sirah", "edpi": 440.0, "cm360": 94.46}, {"name": "meztal", "edpi": 432.0, "cm360": 96.21}, {"name": "MICHU", "edpi": 428.0, "cm360": 97.11}, {"name": "timo", "edpi": 416.0, "cm360": 99.91}, {"name": "Razzmo", "edpi": 416.0, "cm360": 99.91}, {"name": "tN1R", "edpi": 400.0, "cm360": 103.91}, {"name": "maaryy", "edpi": 400.0, "cm360": 103.91}, {"name": "ZEDKO", "edpi": 392.0, "cm360": 106.03}, {"name": "olimp", "edpi": 276.0, "cm360": 150.59}];
+
+        // Build bins for Bell Curve (from 15cm to 100cm, step 1.5cm)
+        const binStep = 1.5;
+        const binLabels = [];
+        const binCounts = [];
+
+        for (let b = 15; b <= 100; b += binStep) {
+            const binMin = b;
+            const binMax = b + binStep;
+            const count = playersData.filter(p => p.cm360 >= binMin && p.cm360 < binMax).length;
+            binLabels.push((b + binStep/2).toFixed(1));
+            binCounts.push(count);
+        }
+
+        // DOM elements
+        const cmSlider = document.getElementById('cmSlider');
+        const cmInput = document.getElementById('cmInput');
+        const edpiInput = document.getElementById('edpiInput');
+        const sectorBadgeContainer = document.getElementById('sectorBadgeContainer');
+        const sectorDesc = document.getElementById('sectorDesc');
+        const percentileVal = document.getElementById('percentileVal');
+        const percentileText = document.getElementById('percentileText');
+        const closestPros = document.getElementById('closestPros');
+
+        // Init Donut Chart
+        const donutCtx = document.getElementById('donutChart').getContext('2d');
+        const donutChart = new Chart(donutCtx, {
+            type: 'doughnut',
+            data: {
+                labels: sectorLabels,
+                datasets: [{
+                    data: sectorCounts,
+                    backgroundColor: sectorColors,
+                    borderColor: '#1e293b',
+                    borderWidth: 3,
+                    hoverOffset: 12
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            color: '#94a3b8',
+                            font: { size: 11 },
+                            padding: 12
+                        }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                const val = context.raw;
+                                const pct = ((val / totalPlayers) * 100).toFixed(1);
+                                return ` ${context.label}: ${val} гравців (${pct}%)`;
+                            }
+                        }
+                    }
+                },
+                cutout: '65%'
+            }
+        });
+
+        // Init Bell Chart
+        const bellCtx = document.getElementById('bellChart').getContext('2d');
+        
+        // Custom plugin to draw vertical lines for Q1, Median, Q3, and User Position
+        const verticalLinesPlugin = {
+            id: 'verticalLines',
+            afterDraw: (chart) => {
+                const ctx = chart.ctx;
+                const xAxis = chart.scales.x;
+                const yAxis = chart.scales.y;
+
+                function getXPixel(cmVal) {
+                    // Convert cmVal to label index space
+                    const minVal = 15;
+                    const maxVal = 100.5;
+                    const pct = (cmVal - minVal) / (maxVal - minVal);
+                    return xAxis.left + pct * (xAxis.right - xAxis.left);
+                }
+
+                const lines = [
+					{ val: q1Val, label: 'Поріг вис. швидкості (42.4см)', color: '#f97316', dash: [4, 4], align: 'right', xOffset: -6 },
+					{ val: medianVal, label: 'Медіана (52.0см)', color: '#38bdf8', dash: [4, 4], align: 'center', xOffset: 0 },
+					{ val: q3Val, label: 'Поріг вис. контролю (58.7см)', color: '#22c55e', dash: [4, 4], align: 'left', xOffset: 6 },
+					{ val: parseFloat(cmSlider.value), label: 'ВИ (Тут)', color: '#eab308', dash: [], width: 3, isUser: true, align: 'center', xOffset: 0 }
+                ];
+
+                lines.forEach(line => {
+                    const x = getXPixel(line.val);
+                    if (x >= xAxis.left && x <= xAxis.right) {
+                        ctx.save();
+                        ctx.beginPath();
+                        ctx.setLineDash(line.dash || []);
+                        ctx.lineWidth = line.width || 2;
+                        ctx.strokeStyle = line.color;
+                        ctx.moveTo(x, yAxis.top);
+                        ctx.lineTo(x, yAxis.bottom);
+                        ctx.stroke();
+
+                        // Label text
+                        ctx.fillStyle = line.color;
+                        ctx.font = line.isUser ? 'bold 12px sans-serif' : '10px sans-serif';
+                        ctx.textAlign = line.align || 'center';
+                        ctx.fillText(line.label, x + (line.xOffset || 0), line.isUser ? yAxis.top - 8 : yAxis.top + 14);
+                        ctx.restore();
+                    }
+                });
+            }
+        };
+
+        const bellChart = new Chart(bellCtx, {
+            type: 'line',
+            data: {
+                labels: binLabels,
+                datasets: [{
+                    label: 'Кількість гравців',
+                    data: binCounts,
+                    borderColor: '#38bdf8',
+                    backgroundColor: 'rgba(56, 189, 248, 0.15)',
+                    fill: true,
+                    tension: 0.4,
+                    pointRadius: 0,
+                    borderWidth: 2
+                }]
+            },
+            plugins: [verticalLinesPlugin],
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                layout: {
+                    padding: { top: 20 }
+                },
+                scales: {
+                    x: {
+                        title: {
+                            display: true,
+                            text: 'см / 360°',
+                            color: '#94a3b8'
+                        },
+                        grid: { color: '#334155' },
+                        ticks: { color: '#94a3b8' }
+                    },
+                    y: {
+                        title: {
+                            display: true,
+                            text: 'Гравці',
+                            color: '#94a3b8'
+                        },
+                        grid: { color: '#334155' },
+                        ticks: { color: '#94a3b8' }
+                    }
+                },
+                plugins: {
+                    legend: { display: false }
+                }
+            }
+        });
+
+        // Logic to update everything when user changes slider or input
+        function updateAll(cmVal) {
+            cmVal = Math.max(15, Math.min(100, parseFloat(cmVal) || 30.5));
+            const edpiVal = Math.round(41563.64 / cmVal);
+
+            // Update controls if not active element
+            if (document.activeElement !== cmSlider) cmSlider.value = cmVal;
+            if (document.activeElement !== cmInput) cmInput.value = cmVal.toFixed(1);
+            if (document.activeElement !== edpiInput) edpiInput.value = edpiVal;
+
+            // Determine Sector
+            let sectorIndex = 0;
+            let badgeText = '';
+            let badgeBg = '';
+            let descText = '';
+
+            if (cmVal < 30) {
+                sectorIndex = 0;
+                badgeText = 'Зап\'ястна / Wrist-aim (< 30 см)';
+                badgeBg = '#ef4444';
+                descText = 'Типово для аматорського стилю (гра кистю). У про-кіберспорті це крайній випадок — лише 3% профі грають на такій чутливості.';
+            } else if (cmVal < 42) {
+                sectorIndex = 1;
+                badgeText = 'Швидкий Про-стандарт (30 – 42 см)';
+                badgeBg = '#f97316';
+                descText = 'Верхній поріг про-сцени (s1mple, fNS). Чудово для агресивних розворотів та швидкої реакції на близьких дистанціях.';
+            } else if (cmVal < 52) {
+                sectorIndex = 2;
+                badgeText = 'Про-Медіана / Баланс (42 – 52 см)';
+                badgeBg = '#38bdf8';
+                descText = 'Золотий стандарт киберспорту (ZywOo, m0NESY). Найбільша концентрація про-гравців: ідеальний баланс між аїмом та розворотом.';
+            } else if (cmVal < 65) {
+                sectorIndex = 3;
+                badgeText = 'Контроль / Arm-aim (52 – 65 см)';
+                badgeBg = '#22c55e';
+                descText = 'Висока точність першого пострілу. Вимагає великого килимка та активної роботи передпліччям (Arm-aim).';
+            } else {
+                sectorIndex = 4;
+                badgeText = 'Ультра-низька (> 65 см)';
+                badgeBg = '#a855f7';
+                descText = 'Екстремальний контроль прицілу (NiKo, b1t). Потребує величезного килимка та широких розмашистих рухів всією рукою.';
+            }
+
+            // Update UI Card
+            sectorBadgeContainer.innerHTML = `<span class="sector-badge" style="background: ${badgeBg}; color: #fff;">${badgeText}</span>`;
+            sectorDesc.textContent = descText;
+
+            // Calculate percentile (how many pro players have slower sens, i.e., larger cm360)
+            const slowerPros = playersData.filter(p => p.cm360 > cmVal).length;
+            const pctSlower = ((slowerPros / totalPlayers) * 100).toFixed(1);
+            percentileVal.textContent = `${pctSlower}%`;
+            percentileText.textContent = `про-гравців мають ВІДНОСНО ПОВІЛЬНІШУ сенсу (${slowerPros} з ${totalPlayers})`;
+
+            // Closest 4 Pros
+            const sortedByDiff = [...playersData].sort((a, b) => Math.abs(a.cm360 - cmVal) - Math.abs(b.cm360 - cmVal));
+            const closest = sortedByDiff.slice(0, 4);
+            closestPros.innerHTML = closest.map(p => 
+                `<div class="pro-chip">${p.name} <span>(${p.cm360}см)</span></div>`
+            ).join('');
+
+            // Highlight Donut Chart Sector
+			// Highlight Donut Chart Sector
+			donutChart.data.datasets[0].offset = [0, 0, 0, 0, 0]; // Залишаємо бублик цілим
+			donutChart.data.datasets[0].borderAlign = 'inner';
+			donutChart.data.datasets[0].borderColor = [0, 1, 2, 3, 4].map(i => i === sectorIndex ? '#ffffff' : '#0f172a');
+			donutChart.data.datasets[0].borderWidth = [0, 1, 2, 3, 4].map(i => i === sectorIndex ? 3 : 1);
+			donutChart.update();
+            donutChart.update();
+
+            // Update Bell Chart
+            bellChart.update();
+        }
+
+        // Event listeners
+        cmSlider.addEventListener('input', (e) => updateAll(e.target.value));
+        cmInput.addEventListener('change', (e) => updateAll(e.target.value));
+        edpiInput.addEventListener('change', (e) => {
+            const edpi = parseFloat(e.target.value) || 1364;
+            const cm = 41563.64 / edpi;
+            updateAll(cm);
+        });
+
+        // Initial setup
+        updateAll(30.5);
+    </script>
+</body>
+</html>
