@@ -1,2 +1,2 @@
 # cs2_sens_chart
-Аналіз Чутливості CS2 (см/360°) Інтерактивний розподіл чутливості 885 про-гравців. Без безглуздих eDPI — тільки реальні сантиметри.
+CS2 Sensitivity Analysis (cm/360°) Interactive sensitivity distribution of 885 pro players. No meaningless eDPI—just real centimeters.
